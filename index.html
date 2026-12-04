@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>値上がり株ランキング</title>
+<style>
+:root{
+  --bg:#f2f5f9; --panel:#ffffff; --ink:#122033; --sub:#5d6b7e; --line:#dde3ec;
+  --up:#d73a3a; --down:#2a6bd1; --upbg:#fbe9e9; --downbg:#e7effb;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1622; --panel:#16212f; --ink:#e8eef6; --sub:#93a2b6; --line:#263447;
+        --up:#ff6b6b; --down:#6aa2ff; --upbg:#3a1c20; --downbg:#16284a;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:8px 0 2px}
+.meta{color:var(--sub);font-size:.85rem;margin:0 0 16px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--line);background:var(--panel);
+  color:var(--ink);border-radius:8px;font:inherit;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible{outline:3px solid var(--down);outline-offset:2px}
+.search{width:100%;padding:11px 12px;margin-bottom:14px;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel);color:var(--ink);font:inherit}
+.search:focus-visible{outline:3px solid var(--down);outline-offset:2px}
+.hint{color:var(--sub);font-size:.82rem;margin:0 0 8px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.bar{display:grid;grid-template-columns:7.5em 1fr 4.6em;align-items:center;gap:8px;padding:3px 0;font-size:.88rem}
+.bar .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t{height:14px;background:var(--bg);border-radius:3px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--up);border-radius:3px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--up);font-weight:600}
+.bar .v.neg{color:var(--down)}
+.bar .t i.neg{background:var(--down)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:9px 10px;text-align:right;font-size:.9rem;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-weight:500;font-size:.8rem}
+td a{color:inherit;text-decoration:none}
+td small{display:block;color:var(--sub);font-size:.75rem}
+.pill{display:inline-block;min-width:4.6em;padding:2px 8px;border-radius:999px;font-weight:600}
+.pill.up{background:var(--upbg);color:var(--up)}
+.pill.down{background:var(--downbg);color:var(--down)}
+svg.sp{width:84px;height:26px;vertical-align:middle}
+.wrap{overflow-x:auto}
+td button.nm{all:unset;cursor:pointer;color:inherit;text-align:left}
+td button.nm:focus-visible{outline:3px solid var(--down);outline-offset:2px;border-radius:4px}
+td button.nm::after{content:" ▾";color:var(--sub);font-size:.75rem}
+tr.fc td{padding:12px 10px 16px;text-align:left;background:var(--panel)}
+.hz{display:flex;gap:6px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+.hz button{padding:5px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;font:inherit;font-size:.82rem;cursor:pointer}
+.hz button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hz a{margin-left:auto;font-size:.8rem;color:var(--sub)}
+svg.fcs{width:100%;height:auto;display:block}
+.fctext{font-size:.85rem;margin:8px 0 2px}
+.fcnote{font-size:.76rem;color:var(--sub);margin:0}
+.mt{max-height:280px;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:8px}
+.mt table{border:0;border-radius:0}
+.mt th{position:sticky;top:0;background:var(--panel)}
+.mt th,.mt td{font-size:.8rem;padding:6px 10px}
+tr.fu td{color:var(--down)}
+.aib{margin-bottom:16px}
+.aib h2{font-size:1rem;margin:0 0 4px}
+.aic{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:8px}
+.aic p{margin:4px 0 0;font-size:.88rem}
+.pill.mid{background:var(--bg);color:var(--sub);border:1px solid var(--line)}
+footer{color:var(--sub);font-size:.78rem;margin-top:18px}
+@media (max-width:480px){.hide-s{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>値上がり株ランキング</h1>
+  <p class="meta" id="meta">読み込み中…</p>
+  <div class="tabs" role="group" aria-label="期間">
+    <button data-k="chg1d" aria-pressed="true">前日比</button>
+    <button data-k="chg5d" aria-pressed="false">5営業日</button>
+  </div>
+  <section class="chart" id="chart" aria-label="上昇率の上位5銘柄"></section>
+  <section class="aib" id="ai" hidden></section>
+  <input class="search" id="q" type="search" placeholder="銘柄名か証券コードで検索（例：トヨタ、7203）" aria-label="銘柄を検索" autocomplete="off">
+  <p class="hint" id="hint"></p>
+  <div class="wrap"><table>
+    <thead><tr><th>銘柄</th><th>株価</th><th>騰落率</th><th class="hide-s">30日の推移</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <footer>データ: Yahoo Finance（遅延・非公式）。目安のグラフは過去の値動きの計算結果、AIの見立ては推測です。上昇率が高いことは、今後の値上がりを示すものではありません。投資判断は自己責任で、取引前に証券会社の画面で確認してください。</footer>
+</main>
+<script>
+let data=null,key="chg1d",openCode=null,H=1,showTbl=false;
+const el=id=>document.getElementById(id);
+const fmt=v=>(v>0?"+":"")+v.toFixed(2)+"%";
+
+function spark(a,up){
+  const w=84,h=26,mn=Math.min(...a),mx=Math.max(...a),r=(mx-mn)||1;
+  const p=a.map((v,i)=>(i/(a.length-1)*w).toFixed(1)+","+(h-2-(v-mn)/r*(h-4)).toFixed(1)).join(" ");
+  return `<svg class="sp" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up?"var(--up)":"var(--down)"}" stroke-width="1.6" points="${p}"/></svg>`;
+}
+const Z=1.2816;
+function band(x,t){const m=x.mu,s=x.sigma,c=(m-s*s/2)*t,d=s*Math.sqrt(t);
+  return{lo:x.price*Math.exp(c-Z*d),md:x.price*Math.exp(c),hi:x.price*Math.exp(c+Z*d)}}
+function addM(ym,k){const[y,m]=ym.split("-").map(Number),t=y*12+(m-1)+k;return Math.floor(t/12)+"-"+String(t%12+1).padStart(2,"0")}
+function panel(x){
+  const hz=[1,3,5].map(n=>`<button data-h="${n}" aria-pressed="${H===n}">${n}年先</button>`).join("")+`<button data-tbl="1" aria-pressed="${showTbl}">月ごとの表</button>`;
+  const link=`<a href="https://finance.yahoo.co.jp/quote/${encodeURIComponent(x.code)}.T" target="_blank" rel="noopener">株価の詳細を見る</a>`;
+  const mm=x.m;
+  if(x.mu==null||!mm||mm.length<13){return `<tr class="fc"><td colspan="4"><div class="hz">${link}</div><p class="fcnote">この銘柄は過去データが1年分に満たないため、目安を計算できません。</p></td></tr>`}
+  const n=mm.length,P=(n-1)/12,W=680,Ht=250,L=8,R=64,T=10,B=24,pw=W-L-R,ph=Ht-T-B,tot=P+H;
+  const fut=[];for(let k=0;k<=12*H;k++)fut.push([k/12,band(x,k/12)]);
+  const vals=mm.map(v=>v[1]).concat(fut.map(p=>p[1].lo),fut.map(p=>p[1].hi));
+  const mn=Math.min(...vals),mx=Math.max(...vals);
+  const X=t=>L+(t+P)/tot*pw, Y=v=>T+(1-(v-mn)/((mx-mn)||1))*ph;
+  const past=mm.map((v,i)=>X(-(n-1-i)/12)+","+Y(v[1])).join(" ");
+  const up=fut.map(p=>X(p[0])+","+Y(p[1].hi)), dn=fut.map(p=>X(p[0])+","+Y(p[1].lo)).reverse();
+  const md=fut.map(p=>X(p[0])+","+Y(p[1].md)).join(" ");
+  const e=band(x,H), yen=v=>Math.round(v).toLocaleString();
+  const lab=(v)=>`<text x="${W-R+6}" y="${Y(v)+4}" font-size="11" fill="var(--sub)">${yen(v)}</text>`;
+  const svg=`<svg class="fcs" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${esc(x.name)}の過去${Math.round(P)}年の月ごとの株価と${H}年先までの目安">
+<line x1="${X(0)}" y1="${T}" x2="${X(0)}" y2="${T+ph}" stroke="var(--line)" stroke-dasharray="3 3"/>
+<polygon points="${up.concat(dn).join(" ")}" fill="var(--down)" opacity=".18"/>
+<polyline points="${past}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="${md}" fill="none" stroke="var(--down)" stroke-width="2" stroke-dasharray="5 3"/>
+${lab(e.hi)}${lab(e.md)}${lab(e.lo)}
+<text x="${L}" y="${Ht-6}" font-size="11" fill="var(--sub)">${Math.round(P)}年前</text>
+<text x="${X(0)}" y="${Ht-6}" font-size="11" fill="var(--sub)" text-anchor="middle">今</text>
+<text x="${X(H)}" y="${Ht-6}" font-size="11" fill="var(--sub)" text-anchor="end">${H}年先</text></svg>`;
+  const pc=(v)=>{const r=(v/x.price-1)*100;return (r>0?"+":"")+r.toFixed(0)+"%"};
+  const wide=H>=3?"期間が長いほど幅が広がり、目安としての力は弱くなります。":"";
+  let tbl="";
+  if(showTbl){
+    const pr=mm.map((v,i)=>{const d=i?(v[1]/mm[i-1][1]-1)*100:null;
+      return `<tr><td>${v[0]}</td><td>${yen(v[1])}円</td><td>${d==null?"":(d>0?"+":"")+d.toFixed(1)+"%"}</td></tr>`}).join("");
+    const last=mm[n-1][0];
+    const fr=fut.slice(1).map((p,i)=>`<tr class="fu"><td>${addM(last,i+1)}</td><td>${yen(p[1].md)}円</td><td>${yen(p[1].lo)}〜${yen(p[1].hi)}円</td></tr>`).join("");
+    tbl=`<div class="mt"><table><thead><tr><th>月</th><th>株価／中央の目安</th><th>前月比／範囲</th></tr></thead><tbody>${pr}${fr}</tbody></table></div>`;
+  }
+  return `<tr class="fc"><td colspan="4"><div class="hz">${hz}${link}</div>${aiBox(x)}${svg}
+<p class="fctext">${H}年後の中央の目安 <b>${yen(e.md)}円</b>（${pc(e.md)}）／ 10〜90%の範囲 ${yen(e.lo)}〜${yen(e.hi)}円（${pc(e.lo)}〜${pc(e.hi)}）</p>
+<p class="fcnote">黒線は過去の月末の株価、青の帯は月ごとの目安です。過去の値動き（年率ブレ ${(x.sigma*100).toFixed(0)}%）から計算した目安で、予想ではありません。決算・景気・為替などは含みません。${wide}</p>${tbl}</td></tr>`;
+}
+function aiBox(x){
+  if(!x.ai)return"";
+  const c=x.ai.outlook==="強気"?"up":x.ai.outlook==="弱気"?"down":"mid";
+  return `<div class="aic"><b>${esc(x.name)}</b> <span class="pill ${c}">${esc(x.ai.outlook)}</span><p>${esc(x.ai.reason)}</p><p class="fcnote">リスク：${esc(x.ai.risk)}</p></div>`;
+}
+function render(){
+  const list=[...data.items].sort((a,b)=>b[key]-a[key]);
+  const top=list.slice(0,5), mx=Math.max(...top.map(x=>Math.abs(x[key])),1);
+  el("chart").innerHTML=top.map(x=>`<div class="bar"><span class="n">${esc(x.name)}</span><span class="t"><i class="${x[key]<0?"neg":""}" style="width:${Math.abs(x[key])/mx*100}%"></i></span><span class="v ${x[key]<0?"neg":""}">${fmt(x[key])}</span></div>`).join("");
+  const withAi=top.filter(x=>x.ai);
+  el("ai").hidden=!withAi.length;
+  el("ai").innerHTML=withAi.length?`<h2>AIの見立て（この先1か月ほどの予想）</h2><p class="fcnote">AIが値動きとニュースから推測したもので、当たる保証はありません。参考の一つとして見てください。</p>`+withAi.map(aiBox).join(""):"";
+  const q=el("q").value.trim().toLowerCase();
+  let shown=top;
+  if(q){
+    const hit=list.filter(x=>x.name.toLowerCase().includes(q)||x.code.toLowerCase().includes(q));
+    shown=hit.slice(0,30);
+    el("hint").textContent=hit.length?`「${el("q").value.trim()}」に一致：${hit.length}件`:`「${el("q").value.trim()}」に一致する銘柄がありません`;
+  }else el("hint").textContent="上昇率トップ5を表示中。ほかの銘柄は検索で探せます。";
+  el("rows").innerHTML=shown.map(x=>`${row(x)}${x.code===openCode?panel(x):""}`).join("");
+  document.querySelectorAll("button.nm").forEach(b=>b.onclick=()=>{openCode=openCode===b.dataset.c?null:b.dataset.c;render()});
+  document.querySelectorAll(".hz button[data-h]").forEach(b=>b.onclick=()=>{H=+b.dataset.h;render()});
+  document.querySelectorAll(".hz button[data-tbl]").forEach(b=>b.onclick=()=>{showTbl=!showTbl;render()});
+}
+function row(x){return `<tr><td><button class="nm" data-c="${esc(x.code)}" aria-expanded="${x.code===openCode}">${esc(x.name)}<small>${esc(x.code)}</small></button></td><td>${x.price.toLocaleString()}</td><td><span class="pill ${x[key]>=0?"up":"down"}">${fmt(x[key])}</span></td><td class="hide-s">${spark(x.spark,x[key]>=0)}</td></tr>`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+el("q").addEventListener("input",()=>{if(data)render()});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  key=b.dataset.k;
+  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  render();
+});
+fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
+  data=d;
+  el("meta").textContent=`基準日 ${d.asOf}（東証${d.items.length}銘柄から集計）・更新 ${d.generatedAt}`;
+  render();
+}).catch(()=>{el("meta").textContent="data.json がまだありません。Actions を一度実行してください。"});
+</script>
+</body>
+</html>
